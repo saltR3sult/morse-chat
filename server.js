@@ -4,26 +4,25 @@ const PORT = process.env.PORT || 8080;
 
 const wss = new WebSocket.Server({ port: PORT });
 
-let clients = [];
+let lastMsg = "";
 
-wss.on("connection", (ws) => {
-    clients.push(ws);
-    console.log("Client connected");
+server.on("request", (req, res) => {
+    if (req.url.startsWith("/send")) {
+        const url = new URL(req.url, "http://x");
 
-    ws.on("message", (data) => {
-        const msg = data.toString();
-        console.log("Message:", msg);
+        lastMsg = url.searchParams.get("msg") || "";
+        console.log("ESP MSG:", lastMsg);
 
-        clients.forEach(c => {
-            if (c.readyState === 1) {
-                c.send(msg);
-            }
+        wss.clients.forEach(c => {
+            if (c.readyState === 1) c.send(lastMsg);
         });
-    });
 
-    ws.on("close", () => {
-        clients = clients.filter(c => c !== ws);
-    });
+        res.end("OK");
+    }
+
+    if (req.url === "/get") {
+        res.end(lastMsg);
+    }
 });
 
 console.log("WebSocket server running on port " + PORT);
