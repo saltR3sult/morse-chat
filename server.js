@@ -1,20 +1,10 @@
 let lastMsg = "";
 
-server.on("request", (req, res) => {
-    if (req.url.startsWith("/send")) {
-        const url = new URL(req.url, "http://x");
+app.post("/api/send", (req, res) => {
+  lastMsg = req.body.device + ": " + req.body.msg;
+  res.send("ok");
+});
 
-        lastMsg = url.searchParams.get("msg") || "";
-        console.log("ESP MSG:", lastMsg);
-
-        wss.clients.forEach(c => {
-            if (c.readyState === 1) c.send(lastMsg);
-        });
-
-        res.end("OK");
-    }
-
-    if (req.url === "/get") {
-        res.end(lastMsg);
-    }
+app.get("/api/get", (req, res) => {
+  res.send(lastMsg);
 });
